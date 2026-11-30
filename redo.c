@@ -1313,16 +1313,20 @@ fence(int log_fd_in, const char *top, const char *hill)
 
 #define HELP "redo-c-weft-91\n\
 Usage: redo [-weft] [-l <logname>] [-m <roadmap>] [TARGET [...]]\n\
-       depends-on [-weft] [-l <logname>] [-m <roadmap>] [DEP [...]]\n"
+       depends-on [-weft] [DEP [...]]\n"
 
-#define RETRIES_MAX_DEFAULT 10
+#define RETRIES_MAX_DEF	10
 
-#define LOG_NESTING_DEFAULT 80
+#define LOG_NESTING_DEF	80
+#define LOG_NESTING_MIN	5
+
+#define max(x, y) ((x > y) ? x : y)
 
 int
 main(int argc, char *argv[])
 {
-	int	opt, log_fd_in, fd = -1, map_fd = -1, dir_fd = keepdir(),
+	int	opt, redo = !strcmp(base_name(argv[0]), "redo"),
+		log_fd_in, fd = -1, map_fd = -1, dir_fd = keepdir(),
 		retries_max, retries, err = OK;
 
 	roadmap map;
@@ -1332,7 +1336,7 @@ main(int argc, char *argv[])
 
 	opterr = 0;
 
-	while ((opt = getopt(argc, argv, "+weftl:m:")) != -1) {
+	while ((opt = getopt(argc, argv, redo? "+weftl:m:" : "+weft")) != -1) {
 		switch (opt) {
 		case 'w':
 			setenvint("REDO_WARNING", 1);
@@ -1386,16 +1390,12 @@ main(int argc, char *argv[])
 	retries_max = envint("REDO_RETRIES");
 	log_nesting = envint("REDO_NESTING");
 
-	if (log_nesting <= 0)
-		log_nesting = LOG_NESTING_DEFAULT;
+	log_nesting = log_nesting ?
+			max(log_nesting, LOG_NESTING_MIN) : LOG_NESTING_DEF;
 
-	if (strcmp(base_name(argv[0]), "redo") == 0) {
-		if (retries_max == 0)
-			retries_max = RETRIES_MAX_DEFAULT;
-		else if (retries_max < 0)
-			retries_max = -retries_max;
-	} else {
-		map.sorted = 0;
+	if (redo)
+		retries_max = retries_max ? abs(retries_max) : RETRIES_MAX_DEF;
+	else {
 		if (retries_max > 0)
 			retries_max = 0;
 		fd = envint("REDO_FD");
