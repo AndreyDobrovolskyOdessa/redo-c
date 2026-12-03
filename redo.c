@@ -286,7 +286,7 @@ msg(const char *x, const char *y)
 #define pperror(s) msg(s, strerror(errno))
 
 
-/************** Track management ************************/
+/************** Track management ******************************/
 
 #define TRACK_DELIM ':'
 
@@ -836,11 +836,11 @@ ptimes(void)
 #define log_err() if (log_fd > 0)\
 	dprintf(log_fd, "%*s{ err = %d },\n", indent, "", err)
 
-#define KWD 12
+#define KWIDTH 12
 
 #define log_dotime() if (log_fd > 0)\
 	dprintf(log_fd, "%*s %*s = %ld,\n",\
-			indent, "", KWD, "0, tdo", ptimes())
+			indent, "", KWIDTH, "0, tdo", ptimes())
 
 #define nesting_enclosure(f) if ((level % log_nesting) == 0)\
 	dprintf(log_fd, f, indent, "",\
@@ -849,14 +849,14 @@ ptimes(void)
 #define open_target_report() if (log_fd > 0) {\
 	nesting_enclosure("%*s((load([%s[ return\n");\
 	dprintf(log_fd, "%*s{%*s = %ld,\n",\
-			indent, "", KWD, "t0", ptimes());\
+			indent, "", KWIDTH, "t0", ptimes());\
 }
 
 #define fail() err && (err != BUSY)
 
 #define close_target_report() if (log_fd > 0) {\
 	dprintf(log_fd, "%*s %*s = %ld, err = %d\n%*s},\n",\
-			indent, "", KWD, "t1", ptimes(), err, indent, "");\
+			indent, "", KWIDTH, "t1", ptimes(), err, indent, "");\
 	nesting_enclosure("%*snil ]%s]))()),\n");\
 } else if (!log_fd && fail())\
 	dprintf(2, "redo %s\n     %s %s %d\n",\
@@ -1188,6 +1188,7 @@ approve(roadmap *m, int i)
 {
 	int	own = m->children[i],
 		num = m->children[i + 1] - own;
+
 	int32_t *ch = m->child + own;
 
 
@@ -1252,18 +1253,17 @@ static void
 date_build(const char *name)
 {
 	const char *var = getenv(name);
-	FILE *f;
 
-	if (var) {
+	if (var)
 		memcpy(build_date, var, HEXDATE_LEN);
-		return;
+	else {
+		FILE *f = tmpfile();
+
+		datefd(fileno(f));
+		fclose(f);
+
+		setenv(name, strcpy(build_date, hexdate), 1);
 	}
-
-	f = tmpfile();
-	datefd(fileno(f));
-	fclose(f);
-
-	setenv(name, strcpy(build_date, hexdate), 1);
 }
 
 
@@ -1277,24 +1277,21 @@ static void
 hurry_up_on(int startup_or_success)
 {
 	static int night;
-	int asleep;
-	struct timespec s, r;
 
-
-	if (startup_or_success) {
+	if (startup_or_success)
 		night = SLEEP_MIN;
-		return;
+	else {
+		int asleep = night + (rand() % night); /* ms */
+		struct timespec s, r;
+
+		if (night < SLEEP_MAX)
+			night *= 2;
+
+		s.tv_sec  =  asleep / MS_PER_S;
+		s.tv_nsec = (asleep % MS_PER_S) * NS_PER_MS;
+
+		nanosleep(&s, &r);
 	}
-
-	asleep = night + (rand() % night); /* ms */
-
-	if (night < SLEEP_MAX)
-		night *= 2;
-
-	s.tv_sec  =  asleep / MS_PER_S;
-	s.tv_nsec = (asleep % MS_PER_S) * NS_PER_MS;
-
-	nanosleep(&s, &r);
 }
 
 
@@ -1410,25 +1407,15 @@ main(int argc, char *argv[])
 	retries = retries_max;
 
 	do {
-		int i, step, prev, cur, acc, hint;
+		int i, step, status_prev = 0, acc, hint;
 
 		hurry_up_on(retries-- == retries_max);
 
-		for (i = 0, cur = 0; i < map.num ; i += step) {
-			prev = cur;
-			cur = map.status[i];
+		for (i = 0; i < map.num; i += step) {
+			int status = map.status[i];
 
-			if (cur >= 0)
-				step = 1;
-			else {
-				step = -cur;
-				if (prev >= 0)
-					acc = i;
-				else
-					map.status[acc] += cur;
-			}
-
-			if (cur == 0) {
+			step = 1;
+			if (status == 0) {
 				err = update_dep(dir_fd, map.name[i], &hint);
 				if ((err == OK) && (fd > 0))
 					err = write_dep(fd, map.name[i], hint);
@@ -1441,14 +1428,20 @@ main(int argc, char *argv[])
 				} else if (err == BUSY) {
 					if (retries_max == 0)
 						break;
-					if ((retries_max > 0) &&
-						(hint & IMMEDIATE_DEPENDENCY))
-							forget(&map, i);
+					if (hint & IMMEDIATE_DEPENDENCY)
+						forget(&map, i);
 				} else {
 					err = ERROR;
 					break;
 				}
+			} else if (status < 0) {
+				step = -status;
+				if (status_prev >= 0)
+					acc = i;
+				else
+					map.status[acc] += status;
 			}
+			status_prev = status;
 		}
 	} while ((err != ERROR) && (map.done < map.todo) && (retries > 0));
 
