@@ -24,7 +24,7 @@ http://creativecommons.org/publicdomain/zero/1.0/
 
 `redo` is incremental build systems engine. Any build project may be described as directed acyclic graph. The nodes of such graph are files (sources and targets) while its directed branches indicate dependencies. The targets are built by the corresponding recipes. Recipe builds the target and describes the target's dependencies.
 
-The build system to be driven by `redo` is the set of the recipes. Recipes' names and locations in the filesystem determine for which targets they can applied. `redo` implements an effective interface with the recipes and another `redo` instances, allowing to design reliable, flexible and easily extendable build systems.
+The build system to be driven by `redo` is the set of the recipes. Recipe's name and location in the filesystem tells `redo` which target(s) `redo` can build with the help of the recipe. `redo` implements an effective interface with the recipes and another `redo` instances, allowing to design reliable, flexible and easily extendable build systems.
 
 
 ## Build process brief overview
@@ -76,7 +76,7 @@ The recipe found will be executed by `redo` as relative filename from the target
 
 	".z.do"        "x.y.z"     "x.y"       <random>      ""
 
-	"../y.z.do"    "x.y.z"     "x"         <random>      "../"
+	"../.y.z.do"    "x.y.z"     "x"         <random>      "../"
 
 	"../../.do"    "x.y.z"     "x.y.z"     <random>      "../../"
 
