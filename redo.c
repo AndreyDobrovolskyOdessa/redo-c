@@ -204,7 +204,9 @@ static void sha256_update(struct sha256 *s, const void *m, unsigned long len)
 
 /********************* Globals **********************************/
 
-static int wflag, eflag, fflag, tflag, log_fd, level, log_nesting;
+static int	wflag, eflag, fflag, tflag, sflag,
+
+		log_fd, log_nesting, level;
 
 static struct {
 	char	*buf;
@@ -448,19 +450,16 @@ file_chdir(int *fd, char *name)
 	fd_new = openat(*fd, name, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
 	*slash = '/';
 
-	if (fd_new < 0) {
+	if (fd_new < 0)
 		pperror("openat dir");
-		return 0;
-	}
-
-	if (fchdir(fd_new) < 0) {
+	else if (fchdir(fd_new) < 0)
 		pperror("chdir");
-		return 0;
+	else {
+		*fd = fd_new;
+		return slash + 1;
 	}
 
-	*fd = fd_new;
-
-	return slash + 1;
+	return 0;
 }
 
 
@@ -745,8 +744,8 @@ rehash(const char *dep, int redate)
 	int err = OK, fd = open(dep, O_RDONLY);
 
 
-	if (fd < 0)
-		memset(hexhash, '-', HEXHASH_LEN);
+	if ((fd < 0) || sflag)
+		strcpy(hexhash, stretch(HEXHASH_LEN));
 	else
 		err = hashfd(fd);
 
@@ -795,7 +794,8 @@ dep_changed(const char *record, int hint)
 	if (missing && (rehash(filename, 0) != OK))
 		return 1;
 
-	return strncmp(record, hexhash, HEXHASH_LEN);
+	return strncmp(record, hexhash, HEXHASH_LEN) ||
+		(strncmp(record, stretch(HEXHASH_LEN), HEXHASH_LEN) == 0);
 }
 
 
@@ -891,11 +891,6 @@ do_update_dep(int dir_fd, const char *dep, size_t tail_pos)
 
 	log_name();
 
-	if (track_cycle_scan(tail_pos)) {
-		msg("Dependency loop attempt", track.buf);
-		return wflag ? IS_SOURCE : ERROR;
-	}
-
 	if (fflag)
 		dprintf(1, "--[[\n");
 
@@ -923,9 +918,13 @@ do_update_dep(int dir_fd, const char *dep, size_t tail_pos)
 	draft_fd = open(draft, O_CREAT | O_WRONLY | O_EXCL, 0666);
 
 	if (draft_fd < 0) {
-		if (errno == EEXIST)
+		if (errno == EEXIST) {
+			if (track_cycle_scan(tail_pos)) {
+				msg("Dependency loop attempt", track.buf);
+				return wflag ? IS_SOURCE : ERROR;
+			}
 			err = BUSY | IMMEDIATE_DEPENDENCY;
-		else {
+		} else {
 			pperror("open exclusive");
 			err = ERROR;
 		}
@@ -1308,9 +1307,19 @@ fence(int log_fd_in, const char *top, const char *hill)
 }
 
 
-#define HELP "redo-c-weft-91\n\
-Usage: redo [-weft] [-l <logname>] [-m <roadmap>] [TARGET [...]]\n\
-       depends-on [-weft] [DEP [...]]\n"
+#define HELP "redo-c-fest\n\n\
+Usage: redo [-fest] [-l <logname>] [-m <roadmap>] [TARGET [...]]\n\
+       depends-on [-fest] [DEP [...]]\n\n\
+Options:\n\n\
+       -f   find_recipe() steps exposed, sets REDO_FIND=1\n\
+       -e   enable recipes' builds, sets REDO_RECIPES=1\n\
+       -s   skip hashing, sets REDO_SKIP_HASH=1\n\
+       -t   trace non-executable recipes, sets REDO_TRACE=1\n\n\
+Environment variables:\n\n\
+       REDO_RETRIES - parallel builds tuning\n\
+       REDO_NESTING - deep nested logs tuning\n\
+       REDO_WARNING - dependency loops control\n\
+       REDO_FD, REDO_LOG_FD, REDO_TRACK - redo internals, don't touch\n\n"
 
 #define RETRIES_MAX_DEF	10
 
@@ -1333,10 +1342,10 @@ main(int argc, char *argv[])
 
 	opterr = 0;
 
-	while ((opt = getopt(argc, argv, redo? "+weftl:m:" : "+weft")) != -1) {
+	while ((opt = getopt(argc, argv, redo? "+festl:m:" : "+fest")) != -1) {
 		switch (opt) {
-		case 'w':
-			setenvint("REDO_WARNING", 1);
+		case 's':
+			setenvint("REDO_SKIP_HASH", 1);
 			break;
 		case 'e':
 			setenvint("REDO_RECIPES", 1);
@@ -1382,6 +1391,7 @@ main(int argc, char *argv[])
 	eflag = envint("REDO_RECIPES");
 	fflag = envint("REDO_FIND");
 	tflag = envint("REDO_TRACE");
+	sflag = envint("REDO_SKIP_HASH");
 	date_build("REDO_BUILD_DATE");
 	track_init(getenv("REDO_TRACK"));
 	retries_max = envint("REDO_RETRIES");
