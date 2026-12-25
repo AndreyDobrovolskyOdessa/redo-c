@@ -130,20 +130,22 @@ will build the `redo` binary, create `depends-on` link and copy them to the alre
 
 ### Options available
 
-* `-w` Treat loop dependencies as warnings and continue partial build. Handle with care and keep away from children. `REDO_WARNING={0,1}`
+* `-f` Log find_recipe() steps to stdout, sets `REDO_FIND=1`
 
-* `-e` Enables building of recipes. `REDO_RECIPES={0,1}`
+* `-e` Enables building of recipes, sets `REDO_RECIPES=1`
 
-* `-f` Log find_recipe() steps to stdout. `REDO_FIND={0,1}`
+* `-s` Skip dependencies' hashing, sets `REDO_SKIP_HASH=1`
 
-* `-t` Tracing of non-executable recipes executing them with `/bin/sh -ex`. `REDO_TRACE={0,1}`
+* `-t` Tracing of non-executable recipes executing them with `/bin/sh -ex`, sets `REDO_TRACE=1`
 
 * `-l <log_name>` Log build process as Lua table. Requires log filename. Filename "1" redirects log to stdout, "2" to stderr.
 
 * `-m <roadmap>` Build according to the [roadmap](samples/parallel#roadmap). If the requested roadmap file is not found then command-line arguments are used as targets. If the roadmap was imported successfully then command-line targets are ignored. Errors during the roadmap import lead to `exit(ERROR)`.
 
+`REDO_WARNING=1` to treat loop dependencies as warnings and continue partial build. Handle with care and keep away from children.
 
-### File naming recomendations
+
+### File naming recommendations
 
 #### `.do..` prefix
 
