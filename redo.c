@@ -202,11 +202,11 @@ static void sha256_update(struct sha256 *s, const void *m, unsigned long len)
 /* ------------------------------------------------------------------------- */
 
 
-/********************* Globals **********************************/
+/********************* Globals *************************/
 
-static int	wflag, eflag, fflag, tflag, sflag,
+static int	wflag, eflag, fflag, tflag, sflag, level,
 
-		log_fd, log_nesting, level;
+		log_fd, log_nesting;
 
 static struct {
 	char	*buf;
@@ -1307,6 +1307,7 @@ fence(int log_fd_in, const char *top, const char *hill)
 }
 
 
+
 #define HELP "redo-c-fest\n\n\
 Usage: redo [-fest] [-l <logname>] [-m <roadmap>] [TARGET [...]]\n\
        depends-on [-fest] [DEP [...]]\n\n\
@@ -1318,8 +1319,9 @@ Options:\n\n\
 Environment variables:\n\n\
        REDO_RETRIES - parallel builds tuning\n\
        REDO_NESTING - deep nested logs tuning\n\
-       REDO_WARNING - dependency loops control\n\
-       REDO_FD, REDO_LOG_FD, REDO_TRACK - redo internals, don't touch\n\n"
+       REDO_WARNING - dependency loops control\n\n\
+       REDO_BUILD_DATE, REDO_TRACK, REDO_FD, REDO_LOG_FD - redo internals\n\n"
+
 
 #define RETRIES_MAX_DEF	10
 
@@ -1327,6 +1329,7 @@ Environment variables:\n\n\
 #define LOG_NESTING_MIN	5
 
 #define max(x, y) ((x > y) ? x : y)
+
 
 int
 main(int argc, char *argv[])
