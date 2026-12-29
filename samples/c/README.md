@@ -40,7 +40,7 @@ The same task, but `foo.c` and `main.c` sources are to be compiled using `CFLAGS
 An example of project with loop dependencies, which can be successfully build with the help of `-w`.
 
     . ./redo.do
-    redo -w samples/c/loop/...
+    REDO_WARNING=1 redo samples/c/loop/...
 
 While some loop dependencies are recoverable, their existence indicates mistakes or errors in the project design.
 

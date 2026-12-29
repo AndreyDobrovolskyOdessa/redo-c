@@ -552,9 +552,9 @@ enum errors {
 
 
 enum hints {
-	IS_SOURCE		= 0x100,
-	UPDATED_RECENTLY	= 0x200,
-	IMMEDIATE_DEPENDENCY	= 0x400
+	IS_SOURCE	 = 0x100,
+	UPDATED_RECENTLY = 0x200,
+	IMMEDIATE_DEP	 = 0x400
 };
 
 #define HINTS (~ERRORS)
@@ -923,7 +923,7 @@ do_update_dep(int dir_fd, const char *dep, size_t tail_pos)
 				msg("Dependency loop attempt", track.buf);
 				return wflag ? IS_SOURCE : ERROR;
 			}
-			err = BUSY | IMMEDIATE_DEPENDENCY;
+			err = BUSY | IMMEDIATE_DEP;
 		} else {
 			pperror("open exclusive");
 			err = ERROR;
@@ -1320,7 +1320,7 @@ Environment variables:\n\n\
        REDO_RETRIES - parallel builds tuning\n\
        REDO_NESTING - deep nested logs tuning\n\
        REDO_WARNING - dependency loops control\n\n\
-       REDO_BUILD_DATE, REDO_TRACK, REDO_FD, REDO_LOG_FD - redo internals\n\n"
+       REDO_BUILD_DATE, REDO_TRACK, REDO_FD, REDO_LOG_FD - internals\n\n"
 
 
 #define RETRIES_MAX_DEF	10
@@ -1441,8 +1441,9 @@ main(int argc, char *argv[])
 				} else if (err == BUSY) {
 					if (retries_max == 0)
 						break;
-					if (hint & IMMEDIATE_DEPENDENCY)
-						forget(&map, i);
+					if ((map_fd > 0) &&
+						(hint & IMMEDIATE_DEP))
+							forget(&map, i);
 				} else {
 					err = ERROR;
 					break;
