@@ -156,12 +156,17 @@ Cleaning and building the same project using in-recipe parallelizing:
 	rm -f .do..*
 	MAXJOBS=y redo t
 
-Cleaning and building the same project using in-recipe parallelizing with linearized log containing stderr:
+Cleaning and building the same project using in-recipe parallelizing with serialized output (after some delay):
+
+	rm -f .do..*
+	MAXJOBS=y redo t 2>&1 | cat
+
+Cleaning and building the same project using in-recipe parallelizing with serialized log containing stderr:
 
 	rm -f .do..*
 	MAXJOBS=y redo -l 2 t 2>t.log
 
-Cleaning and building the same project using in-recipe parallelizing with linearized log containing both stdout and stderr:
+Cleaning and building the same project using in-recipe parallelizing with serialiized log containing both stdout and stderr:
 
 	rm -f .do..*
 	MAXJOBS=y redo -l 1 t >t.log 2>&1
